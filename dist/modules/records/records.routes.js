@@ -1,0 +1,16 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const auth_1 = require("../../middleware/auth");
+const rbac_1 = require("../../middleware/rbac");
+const validate_1 = require("../../middleware/validate");
+const records_controller_1 = require("./records.controller");
+const records_schemas_1 = require("./records.schemas");
+const router = (0, express_1.Router)();
+router.use(auth_1.authenticate);
+router.get("/", (0, rbac_1.requireRole)("ANALYST", "ADMIN"), (0, validate_1.validate)({ query: records_schemas_1.listRecordQuerySchema }), records_controller_1.listRecords);
+router.get("/:id", (0, rbac_1.requireRole)("ANALYST", "ADMIN"), (0, validate_1.validate)({ params: records_schemas_1.recordIdParamSchema }), records_controller_1.getRecordById);
+router.post("/", (0, rbac_1.requireRole)("ADMIN"), (0, validate_1.validate)({ body: records_schemas_1.createRecordBodySchema }), records_controller_1.createRecord);
+router.patch("/:id", (0, rbac_1.requireRole)("ADMIN"), (0, validate_1.validate)({ params: records_schemas_1.recordIdParamSchema, body: records_schemas_1.updateRecordBodySchema }), records_controller_1.updateRecord);
+router.delete("/:id", (0, rbac_1.requireRole)("ADMIN"), (0, validate_1.validate)({ params: records_schemas_1.recordIdParamSchema }), records_controller_1.deleteRecord);
+exports.default = router;
