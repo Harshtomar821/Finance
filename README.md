@@ -1,48 +1,34 @@
-# Finance Data Processing and Access Control Backend
+# Finance Processing API
 
-A complete backend implementation for finance record management, dashboard analytics, and role-based access control.
+Production-ready backend API for finance record management with JWT authentication, role-based authorization, and analytics dashboard endpoints.
+
+## Highlights
+
+- Type-safe Node.js backend using TypeScript and Express
+- MongoDB persistence via Mongoose models
+- JWT auth with RBAC (`ADMIN`, `ANALYST`, `VIEWER`)
+- Records CRUD with filtering, pagination, and soft-delete
+- Dashboard analytics: totals, category breakdown, monthly trends, recent activity
+- Centralized validation and error handling
+- Railway-friendly deployment setup
 
 ## Tech Stack
 
-- Node.js + TypeScript + Express
-- Mongoose Models + MongoDB
-- JWT authentication
-- Zod validation
-- Vitest + Supertest for API tests
+- Node.js
+- TypeScript
+- Express
+- MongoDB + Mongoose
+- JWT (`jsonwebtoken`)
+- Zod
+- Vitest + Supertest
 
-## Features Implemented
+## Role Matrix
 
-- User and role management (`ADMIN`, `ANALYST`, `VIEWER`)
-- Active/inactive users (`isActive` enforcement at login)
-- Financial record management
-  - Create, read, update, soft-delete
-  - Filters by type, category, date range
-  - Pagination for listing
-- Dashboard summary APIs
-  - Total income, expenses, net balance
-  - Category-wise totals
-  - Monthly trends (last 6 months)
-  - Recent activity
-- Backend access control middleware (auth + RBAC)
-- Request validation and structured error responses
-- Data persistence with MongoDB via Mongoose models
-- Seed data for quick testing
-
-## Role Access Rules
-
-- `VIEWER`
-  - Can access dashboard summary
-  - Cannot access records APIs
-  - Cannot manage users
-- `ANALYST`
-  - Can read/list records
-  - Can access dashboard summary
-  - Cannot create/update/delete records
-  - Cannot manage users
-- `ADMIN`
-  - Full user management
-  - Full records management
-  - Can access dashboard summary
+| Role    | Users APIs | Records Read | Records Write | Dashboard |
+| ------- | ---------- | ------------ | ------------- | --------- |
+| VIEWER  | No         | No           | No            | Yes       |
+| ANALYST | No         | Yes          | No            | Yes       |
+| ADMIN   | Yes        | Yes          | Yes           | Yes       |
 
 ## Project Structure
 
@@ -51,71 +37,88 @@ src/
   app.ts
   server.ts
   config/
+    env.ts
   constants/
   lib/
+    mongoose.ts
+    jwt.ts
   middleware/
+  models/
+    user.model.ts
+    financialRecord.model.ts
   modules/
     auth/
     users/
     records/
     dashboard/
   routes/
+  scripts/
+    seed.ts
   types/
   utils/
-src/models/
-  user.model.ts
-  financialRecord.model.ts
 ```
 
-## Setup
+## Environment Variables
 
-1. Install dependencies:
+Create `.env` from `.env.example` and configure:
+
+```env
+DATABASE_URL=mongodb+srv://<user>:<password>@<cluster>/<db>?retryWrites=true&w=majority
+PORT=4000
+JWT_SECRET=change_me_to_a_secure_secret
+JWT_EXPIRES_IN=1d
+```
+
+## Local Development
+
+1. Install dependencies
 
 ```bash
 npm install
 ```
 
-2. Configure environment:
-
-```bash
-copy .env.example .env
-
-# Paste your MongoDB connection string in .env
-# DATABASE_URL: mongodb+srv://... or mongodb://...
-```
-
-3. Seed initial data:
+2. Seed initial data
 
 ```bash
 npm run db:seed
 ```
 
-4. Start dev server:
+3. Run development server
 
 ```bash
 npm run dev
 ```
 
-Server default URL: `http://localhost:4000`
+Health check:
 
-## Seed Users
+```bash
+GET /health
+```
+
+## Available Scripts
+
+```bash
+npm run dev         # Run in watch mode
+npm run build       # Compile TypeScript to dist
+npm start           # Run production build
+npm run db:seed     # Seed users and sample financial records
+npm test            # Run tests
+```
+
+## Default Seed Accounts
 
 - Admin: `admin@finance.local` / `Admin@123`
 - Analyst: `analyst@finance.local` / `Analyst@123`
 - Viewer: `viewer@finance.local` / `Viewer@123`
 
-## API Endpoints
+## API Overview
 
-Base URL: `/api`
-
-### Health
-
-- `GET /health`
+Base path: `/api`
 
 ### Auth
 
 - `POST /api/auth/login`
-- `GET /api/auth/me` (authenticated)
+- `GET /api/auth/me`
 
 ### Users (Admin only)
 
@@ -126,15 +129,15 @@ Base URL: `/api`
 
 ### Records
 
-- `GET /api/records` (ANALYST, ADMIN)
-- `GET /api/records/:id` (ANALYST, ADMIN)
-- `POST /api/records` (ADMIN)
-- `PATCH /api/records/:id` (ADMIN)
-- `DELETE /api/records/:id` (ADMIN, soft delete)
+- `GET /api/records` (`ANALYST`, `ADMIN`)
+- `GET /api/records/:id` (`ANALYST`, `ADMIN`)
+- `POST /api/records` (`ADMIN`)
+- `PATCH /api/records/:id` (`ADMIN`)
+- `DELETE /api/records/:id` (`ADMIN`, soft-delete)
 
 ### Dashboard
 
-- `GET /api/dashboard/summary` (VIEWER, ANALYST, ADMIN)
+- `GET /api/dashboard/summary` (`VIEWER`, `ANALYST`, `ADMIN`)
 
 ## Example Login Request
 
@@ -144,7 +147,18 @@ curl -X POST http://localhost:4000/api/auth/login \
   -d '{"email":"admin@finance.local","password":"Admin@123"}'
 ```
 
-## Error Response Shape
+## Response Format
+
+Success:
+
+```json
+{
+  "success": true,
+  "data": {}
+}
+```
+
+Error:
 
 ```json
 {
@@ -157,23 +171,29 @@ curl -X POST http://localhost:4000/api/auth/login \
 }
 ```
 
-## Tests
+## Deployment (Railway)
 
-Run:
+Recommended Railway settings:
 
-```bash
-npm test
-```
+- Build command: `npm run build`
+- Start command: `npm start`
+- Health check path: `/health`
 
-Covers:
+Required Railway environment variables:
 
-- Admin can create records
-- Viewer cannot read records
-- Viewer can access dashboard summary
+- `DATABASE_URL`
+- `JWT_SECRET`
+- `JWT_EXPIRES_IN`
 
-## Assumptions and Tradeoffs
+Note: Railway injects `PORT` automatically.
 
-- JWT auth is intentionally simple for assessment purposes.
-- Refresh tokens, email verification, and password reset are not implemented.
-- Soft-delete is used for records to preserve historical integrity.
-- MongoDB is used for cloud/local persistence and flexible document storage.
+## Current Limitations
+
+- No refresh token flow
+- No email verification or password reset
+- No API versioning yet
+- No CI pipeline configured yet
+
+## License
+
+ISC
